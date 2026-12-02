@@ -1,6 +1,5 @@
 import asyncio
-from collections.abc import AsyncGenerator, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
@@ -102,86 +101,58 @@ class Renewal:
     def value_step_up(self) -> float:
         return RENEWAL_BUCKETS[self.bucket]
 
-    @property
-    def multiplier(self) -> float:
-        return 1.0 + self.value_step_up
-
 
 num_calls = 0
 """Number of Jev `system_one` calls made in this process. Read as `rev_model.jev.num_calls`."""
 
 
-class RenewalForecaster:
-    def __init__(self, ts_client: AsyncTypeSafeClient | None = None) -> None:
-        self._ts_client = ts_client
-
-    @asynccontextmanager
-    async def _client(self) -> AsyncGenerator[AsyncTypeSafeClient]:
-        if self._ts_client is not None:
-            yield self._ts_client
-            return
-        async with AsyncTypeSafeClient() as client:
-            yield client
-
-    async def _forecast(
-        self, client: AsyncTypeSafeClient, contract: ActiveContract
-    ) -> Renewal:
-        global num_calls
-        num_calls += 1
-        response = await client.system_one(
-            state=contract.model_dump(mode="json"),
-            questions={
-                "renewal_outcome": RENEWAL_QUESTION,
-                "termination_reason": TERMINATION_QUESTION,
+async def _forecast(ts: AsyncTypeSafeClient, contract: ActiveContract) -> Renewal:
+    global num_calls
+    num_calls += 1
+    response = await ts.system_one(
+        state=contract.model_dump(mode="json"),
+        questions={
+            "renewal_outcome": RENEWAL_QUESTION,
+            "termination_reason": TERMINATION_QUESTION,
+        },
+        model="jev-latest",
+    )
+    outcome = response.choices["renewal_outcome"]
+    termination = None
+    if outcome.choice == "non_renewal":
+        reason = response.choices["termination_reason"]
+        termination = Termination(
+            reason=TerminationReason(reason.choice),
+            confidence=reason.confidence,
+            probabilities={
+                TerminationReason(name): probability
+                for name, probability in reason.probabilities.items()
             },
-            model="jev-latest",
         )
-        outcome = response.choices["renewal_outcome"]
-        termination = None
-        if outcome.choice == "non_renewal":
-            reason = response.choices["termination_reason"]
-            termination = Termination(
-                reason=TerminationReason(reason.choice),
-                confidence=reason.confidence,
-                probabilities={
-                    TerminationReason(name): probability
-                    for name, probability in reason.probabilities.items()
-                },
-            )
-        return Renewal(
-            bucket=outcome.choice,
-            confidence=outcome.confidence,
-            probabilities=dict(outcome.probabilities),
-            termination=termination,
-        )
+    return Renewal(
+        bucket=outcome.choice,
+        confidence=outcome.confidence,
+        probabilities=dict(outcome.probabilities),
+        termination=termination,
+    )
 
-    def forecast(self, contract: ActiveContract) -> Renewal:
-        async def run() -> Renewal:
-            async with self._client() as client:
-                return await self._forecast(client, contract)
 
-        return asyncio.run(run())
+def forecast_renewals(contracts: Sequence[ActiveContract]) -> dict[str, Renewal]:
+    """Judge every contract concurrently, by client id. One failure fails the batch."""
+    if not contracts:
+        return {}
 
-    def forecast_many(self, contracts: Sequence[ActiveContract]) -> dict[str, Renewal]:
-        """Send every contract at once and gather the responses. One failure fails the batch."""
-        if not contracts:
-            return {}
+    async def run() -> list[Renewal]:
+        async with AsyncTypeSafeClient() as ts:
+            return await asyncio.gather(*(_forecast(ts, c) for c in contracts))
 
-        async def run() -> dict[str, Renewal]:
-            async with self._client() as client:
-                results = await asyncio.gather(
-                    *(self._forecast(client, contract) for contract in contracts)
-                )
-            return {
-                contract.client.id: renewal
-                for contract, renewal in zip(contracts, results, strict=True)
-            }
-
-        return asyncio.run(run())
+    renewals = asyncio.run(run())
+    return {c.client.id: r for c, r in zip(contracts, renewals, strict=True)}
 
 
 if __name__ == "__main__":
-    from rev_model.contracts import ActiveContract, clients
+    from rev_model.clients import clients
+    from rev_model.contracts import ActiveContract
 
     client = clients[0]
     contract = ActiveContract(
@@ -190,8 +161,7 @@ if __name__ == "__main__":
         annual_contract_value=client.opening_annual_contract_value,
         prior_renewals=(),
     )
-    forecaster = RenewalForecaster()
-    r = forecaster.forecast(contract)
+    r = forecast_renewals([contract])[client.id]
     print(f"Client: {client.name}")
     print(
         f"Forecast: bucket={r.bucket}, value_step_up={r.value_step_up:+.0%}, "

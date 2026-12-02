@@ -5,7 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "orcaset>=0.12.0",
+    "orcaset>=0.15.0",
     "pydantic>=2.13.5",
     "python-dotenv>=1.2.3",
     "typesafe-sdk>=0.7.1",
@@ -18,7 +18,7 @@ dev = [
 ]
 
 [tool.pyrefly]
-project-includes = ["main.py", "rev_model", "tests"]
+project-includes = ["main.py", "report.py", "rev_model"]
 
 [tool.pyrefly.errors]
 implicit-any-type-argument = "error"

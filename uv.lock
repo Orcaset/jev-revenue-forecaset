@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 
 [[package]]
@@ -117,7 +117,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "orcaset", specifier = ">=0.12.0" },
+    { name = "orcaset", specifier = ">=0.15.0" },
     { name = "pydantic", specifier = ">=2.13.5" },
     { name = "python-dotenv", specifier = ">=1.2.3" },
     { name = "typesafe-sdk", specifier = ">=0.7.1" },
@@ -131,15 +131,15 @@ dev = [
 
 [[package]]
 name = "orcaset"
-version = "0.12.0"
+version = "0.15.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-dateutil" },
     { name = "types-python-dateutil" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/73/5e/51b710e22cfe9aca6aaf05f994e06bb0f4e88498f9c1367ea60aa83f8bcf/orcaset-0.12.0.tar.gz", hash = "sha256:276a5536bc57edb39216dfd2cb88a74e06deed878be5b02927493074387ccc62", size = 39719, upload-time = "2026-09-14T17:42:45.772Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/95/8b/af9ca664981a382a22f9674b7a62ece559f03f5a3ec3660d17d422a8cbf6/orcaset-0.15.0.tar.gz", hash = "sha256:0b88693b2d9ecea092cca8c9bd30b8ad28b8bfe862557fe56b7bf6b94e2c22f2", size = 46878, upload-time = "2026-11-02T18:44:28.742Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bd/b7/368d7ba6737093c30378e1bea232b81c9dea52655116763495af254103fc/orcaset-0.12.0-py3-none-any.whl", hash = "sha256:8a7bd165e734feea45a8a4b6cc6c7dde88cc273be95d9c15a1068add6c8765e7", size = 43750, upload-time = "2026-09-14T17:42:44.641Z" },
+    { url = "https://files.pythonhosted.org/packages/9b/b3/0f7795b98a55add8ebbb05c23e8ad87cec34877c6c772b06cb55b5a0707c/orcaset-0.15.0-py3-none-any.whl", hash = "sha256:9eed7641a3e0eaa0a426c72b1cfd10d4055548186d21c9a24593342a6f66b265", size = 49777, upload-time = "2026-11-02T18:44:27.291Z" },
 ]
 
 [[package]]
